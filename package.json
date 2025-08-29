@@ -15,7 +15,9 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^0.6.2",
     "playwright": "^1.48.0",
-    "dotenv": "^16.4.5"
+    "dotenv": "^16.4.5",
+    "@googlemaps/google-maps-services-js": "^3.4.0",
+    "node-fetch": "^3.3.2"
   },
   "devDependencies": {
     "@types/node": "^22.0.0"

@@ -3,6 +3,7 @@
 import { FormFiller } from './formFiller.js';
 import { GoogleSheetsDataSource } from './dataSources/googleSheets.js';
 import { SchemaCache } from './schemaCache.js';
+import { PlacesSearch } from './services/placesSearch.js';
 import dotenv from 'dotenv';
 import { parseArgs } from 'util';
 
@@ -33,6 +34,19 @@ const options = {
   'create-sheets': {
     type: 'boolean',
     description: 'Create the required sheet structure in your Google Spreadsheet'
+  },
+  'search-shelters': {
+    type: 'string',
+    description: 'Search for animal shelters near a location (e.g., "Miami, FL" or "33101")'
+  },
+  'discover-forms': {
+    type: 'boolean',
+    description: 'Discover adoption forms on shelter websites'
+  },
+  radius: {
+    type: 'string',
+    default: '50000',
+    description: 'Search radius in meters (default: 50km)'
   },
   headless: {
     type: 'boolean',
@@ -118,9 +132,10 @@ async function main() {
       console.log('  • UserData sheet - Store user information');
       console.log('  • URLs sheet - List of forms to process');
       console.log('  • FormMappings sheet - Saved field mappings');
+      console.log('  • Shelters sheet - Discovered animal shelters');
       console.log('\nNext steps:');
       console.log('  1. Add your data to the UserData sheet');
-      console.log('  2. Add form URLs to the URLs sheet');
+      console.log('  2. Search for shelters with --search-shelters');
       console.log('  3. Run with --batch to process all URLs');
     } else {
       console.error('❌ Failed to create sheets structure');
@@ -128,6 +143,93 @@ async function main() {
     
     await dataSource.disconnect();
     process.exit(success ? 0 : 1);
+  }
+
+  // Handle shelter search
+  if (args.values['search-shelters']) {
+    const location = args.values['search-shelters'];
+    const radius = parseInt(args.values.radius || '50000');
+    const discoverForms = args.values['discover-forms'];
+    
+    console.log('\n🔍 Searching for Animal Shelters');
+    console.log('─'.repeat(50));
+    console.log(`📍 Location: ${location}`);
+    console.log(`📏 Radius: ${radius / 1000}km`);
+    console.log(`🔗 Discover forms: ${discoverForms ? 'Yes' : 'No'}`);
+    console.log('─'.repeat(50));
+    
+    const apiKey = process.env.GOOGLE_PLACES_API_KEY;
+    if (!apiKey) {
+      console.error('❌ Error: GOOGLE_PLACES_API_KEY not found in .env');
+      console.log('Please add your Google Places API key to the .env file');
+      process.exit(1);
+    }
+    
+    try {
+      const placesSearch = new PlacesSearch(apiKey);
+      
+      console.log('\n⏳ Searching for shelters...');
+      let shelters = await placesSearch.searchNearby(location, radius);
+      
+      console.log(`\n✅ Found ${shelters.length} shelters`);
+      
+      if (discoverForms && shelters.length > 0) {
+        console.log('\n🔍 Discovering adoption forms...');
+        shelters = await placesSearch.findAdoptionForms(shelters);
+        
+        const withForms = shelters.filter(s => s.hasAdoptionForm || s.hasFosterForm);
+        console.log(`✅ Found ${withForms.length} shelters with forms`);
+      }
+      
+      // Save to Google Sheets
+      if (shelters.length > 0) {
+        const dataSource = new GoogleSheetsDataSource({
+          spreadsheetId: sheetId,
+          credentialsPath: './credentials/google-sheets-credentials.json'
+        });
+        
+        console.log('\n💾 Saving to Google Sheets...');
+        const formatted = placesSearch.formatForSpreadsheet(shelters);
+        const saved = await dataSource.saveShelters(formatted);
+        
+        if (saved) {
+          console.log('✅ Shelters saved to Shelters sheet');
+          
+          const withForms = shelters.filter(s => s.adoptionFormUrl || s.fosterFormUrl);
+          if (withForms.length > 0) {
+            console.log(`✅ Added ${withForms.length} form URLs to URLs sheet`);
+          }
+        }
+        
+        await dataSource.disconnect();
+      }
+      
+      // Display summary
+      console.log('\n' + '═'.repeat(50));
+      console.log('📊 Search Summary');
+      console.log('─'.repeat(50));
+      
+      for (const shelter of shelters.slice(0, 10)) {
+        console.log(`\n📍 ${shelter.name}`);
+        console.log(`   Address: ${shelter.address}`);
+        if (shelter.phone) console.log(`   Phone: ${shelter.phone}`);
+        if (shelter.website) console.log(`   Website: ${shelter.website}`);
+        if (shelter.rating) console.log(`   Rating: ${shelter.rating} ⭐ (${shelter.userRatingsTotal} reviews)`);
+        if (shelter.hasAdoptionForm) console.log(`   ✅ Adoption form: ${shelter.adoptionFormUrl}`);
+        if (shelter.hasFosterForm) console.log(`   ✅ Foster form: ${shelter.fosterFormUrl}`);
+      }
+      
+      if (shelters.length > 10) {
+        console.log(`\n... and ${shelters.length - 10} more shelters`);
+      }
+      
+      console.log('\n✅ Search complete! Check your Google Sheet for full results');
+      process.exit(0);
+      
+    } catch (error) {
+      console.error('❌ Search error:', error.message);
+      process.exit(1);
+    }
   }
 
   // Determine URLs to process
@@ -274,6 +376,9 @@ Options:
   -r, --row <number>     Row number to use for data (default: 2)
   -h, --headless         Run browser in headless mode (default: true)
   --create-sheets        Create required sheet structure in Google Spreadsheet
+  --search-shelters <location>  Search for animal shelters near location
+  --discover-forms       Discover adoption forms on shelter websites
+  --radius <meters>      Search radius in meters (default: 50000)
   --clear-cache          Clear the schema cache before running
   --stats                Show cache statistics
   --help                 Show this help message
@@ -281,6 +386,10 @@ Options:
 Examples:
   # Create sheet structure
   npm start -- --create-sheets --sheet 1ABC...
+  
+  # Search for shelters near Miami
+  npm start -- --search-shelters "Miami, FL" --sheet 1ABC...
+  npm start -- --search-shelters "33101" --radius 30000 --discover-forms
   
   # Fill single form
   npm start -- https://example.com/form

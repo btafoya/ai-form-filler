@@ -17,6 +17,9 @@ export class GoogleSheetsDataSource {
       ],
       'FormMappings': [
         ['timestamp', 'url', 'fieldName', 'fieldSelector', 'dataKey', 'value']
+      ],
+      'Shelters': [
+        ['name', 'address', 'phone', 'website', 'googleMapsUrl', 'rating', 'reviewCount', 'hasAdoptionForm', 'adoptionFormUrl', 'hasFosterForm', 'fosterFormUrl', 'status', 'discoveredAt', 'location']
       ]
     };
   }
@@ -336,6 +339,115 @@ export class GoogleSheetsDataSource {
       linkedin: 'https://linkedin.com/in/johndoe',
       github: 'https://github.com/johndoe'
     };
+  }
+
+  async saveShelters(shelters, sheetName = 'Shelters') {
+    await this.connect();
+
+    try {
+      // Prepare shelter data rows
+      const rows = shelters.map(shelter => [
+        shelter.name,
+        shelter.address,
+        shelter.phone || '',
+        shelter.website || '',
+        shelter.googleMapsUrl || '',
+        shelter.rating || '',
+        shelter.reviewCount || 0,
+        shelter.hasAdoptionForm || 'No',
+        shelter.adoptionFormUrl || '',
+        shelter.hasFosterForm || 'No',
+        shelter.fosterFormUrl || '',
+        shelter.status || 'discovered',
+        shelter.discoveredAt || new Date().toISOString(),
+        shelter.location || ''
+      ]);
+
+      if (rows.length > 0) {
+        await this.client.callTool({
+          name: 'append_to_sheet',
+          arguments: {
+            spreadsheetId: this.spreadsheetId,
+            range: `${sheetName}!A:N`,
+            values: rows
+          }
+        });
+      }
+
+      // Also add adoption form URLs to the URLs sheet
+      const formUrls = [];
+      for (const shelter of shelters) {
+        if (shelter.adoptionFormUrl) {
+          formUrls.push([
+            shelter.adoptionFormUrl,
+            'pending',
+            '',
+            `Adoption form - ${shelter.name}`
+          ]);
+        }
+        if (shelter.fosterFormUrl) {
+          formUrls.push([
+            shelter.fosterFormUrl,
+            'pending',
+            '',
+            `Foster form - ${shelter.name}`
+          ]);
+        }
+      }
+
+      if (formUrls.length > 0) {
+        await this.client.callTool({
+          name: 'append_to_sheet',
+          arguments: {
+            spreadsheetId: this.spreadsheetId,
+            range: `URLs!A:D`,
+            values: formUrls
+          }
+        });
+      }
+
+      return true;
+    } catch (error) {
+      console.error('Error saving shelters:', error);
+      return false;
+    }
+  }
+
+  async getShelters(sheetName = 'Shelters') {
+    await this.connect();
+
+    try {
+      const result = await this.client.callTool({
+        name: 'read_sheet',
+        arguments: {
+          spreadsheetId: this.spreadsheetId,
+          range: `${sheetName}!A:N`
+        }
+      });
+
+      const rows = this.parseSheetData(result.content);
+      if (rows.length <= 1) return []; // Skip header row
+
+      return rows.slice(1).map(row => ({
+        name: row[0],
+        address: row[1],
+        phone: row[2],
+        website: row[3],
+        googleMapsUrl: row[4],
+        rating: row[5],
+        reviewCount: row[6],
+        hasAdoptionForm: row[7] === 'Yes',
+        adoptionFormUrl: row[8],
+        hasFosterForm: row[9] === 'Yes',
+        fosterFormUrl: row[10],
+        status: row[11],
+        discoveredAt: row[12],
+        location: row[13]
+      }));
+    } catch (error) {
+      console.error('Error reading shelters:', error);
+      return [];
+    }
   }
 
   async disconnect() {
