@@ -1,0 +1,23 @@
+{
+  "name": "ai-form-filler",
+  "version": "1.0.0",
+  "description": "AI-driven web form filler using Claude Code and MCP servers",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/cli.js",
+    "dev": "node --watch src/cli.js",
+    "demo": "node src/index.js"
+  },
+  "bin": {
+    "ai-form-filler": "./src/cli.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^0.6.2",
+    "playwright": "^1.48.0",
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0"
+  }
+}

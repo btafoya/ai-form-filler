@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "google-sheets": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@xing5/mcp-google-sheets"
+      ],
+      "env": {
+        "GOOGLE_SHEETS_CREDENTIALS": "./credentials/google-sheets-credentials.json"
+      }
+    }
+  }
+}
