@@ -227,7 +227,11 @@ export class PlacesSearch {
         hasVolunteerForm: forms.some(f => 
           f.type === 'volunteer' || 
           f.url.toLowerCase().includes('volunteer')
-        )
+        ),
+        hasFosterForm: forms.some(f => 
+          f.type === 'surrender' || 
+          f.url.toLowerCase().includes('surrender')
+        ),
       });
     }
 

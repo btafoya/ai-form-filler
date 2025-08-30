@@ -1,25 +1,42 @@
 {
   "name": "ai-form-filler",
-  "version": "1.0.0",
-  "description": "AI-driven web form filler using Claude Code and MCP servers",
-  "type": "module",
-  "main": "src/index.js",
+  "version": "2.0.0",
+  "description": "AI-driven web form filler with Next.js interface",
+  "private": true,
   "scripts": {
-    "start": "node src/cli.js",
-    "dev": "node --watch src/cli.js",
-    "demo": "node src/index.js"
-  },
-  "bin": {
-    "ai-form-filler": "./src/cli.js"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "cli": "node src/cli.js"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^0.6.2",
-    "playwright": "^1.48.0",
-    "dotenv": "^16.4.5",
     "@googlemaps/google-maps-services-js": "^3.4.0",
-    "node-fetch": "^3.3.2"
+    "@types/node": "^22.0.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "autoprefixer": "^10.4.20",
+    "axios": "^1.6.0",
+    "dotenv": "^16.4.5",
+    "googleapis": "^128.0.0",
+    "next": "^14.2.0",
+    "node-fetch": "^3.3.2",
+    "playwright": "^1.48.0",
+    "postcss": "^8.4.49",
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
+    "remixicon": "^4.0.0",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1",
+    "sqlite": "^5.1.1",
+    "sqlite3": "^5.1.7",
+    "swr": "^2.2.5",
+    "tailwindcss": "^3.4.0",
+    "typescript": "^5.6.0"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0"
+    "@types/sqlite3": "^3.1.11",
+    "eslint": "^8.57.0",
+    "eslint-config-next": "^14.2.0"
   }
 }
