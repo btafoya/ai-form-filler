@@ -58,3 +58,4 @@ playwright-report/
 *.temp
 tmp/
 temp/
+package-lock.json
